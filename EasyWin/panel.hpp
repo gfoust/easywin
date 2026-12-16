@@ -36,6 +36,8 @@ namespace easywin {
     virtual void onTimer(long ellapsedMs);
     virtual void onDestroy();
 
+    bool cursor = true;
+
   protected:
 
     void create(
@@ -48,7 +50,6 @@ namespace easywin {
       long long id
     );
 
-  private:
     std::optional<Size> content;
   };
 

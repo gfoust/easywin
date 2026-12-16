@@ -2,8 +2,10 @@
 #include "panel.hpp"
 #include "gdi_canvas.hpp"
 #include <windowsx.h>
+#include <mmsystem.h>
 #include <stdexcept>
 #include <vector>
+#include <map>
 #include <chrono>
 
 namespace easywin::impl {
@@ -12,6 +14,7 @@ namespace easywin::impl {
   * Global variables
   */
   HINSTANCE hInstance = GetModuleHandle(NULL);
+  HDC bitmapHdc;
 
   static const struct Extents {
     int xChar;
@@ -50,8 +53,11 @@ namespace easywin::impl {
     return true;
   }
 
+  void stopHrTimer(HWND hwnd);
+
   void onDestroy(HWND hwnd) {
     Panel* panel = (Panel*)GetWindowLongPtr(hwnd, 0);
+    stopHrTimer(hwnd);
     panel->onDestroy();
   }
 
@@ -259,8 +265,8 @@ namespace easywin::impl {
   }
 
   struct Timer { 
-    HWND hwnd;
-    std::chrono::high_resolution_clock::time_point timestamp; 
+    HWND hwnd = {};
+    std::chrono::high_resolution_clock::time_point timestamp = {};
   };
   static std::vector<Timer> timers;
 
@@ -271,6 +277,16 @@ namespace easywin::impl {
     long elapsedMs = (long)std::chrono::duration_cast<std::chrono::milliseconds>(now - timer.timestamp).count();
     timer.timestamp = now;
     panel->onTimer(elapsedMs);
+  }
+
+  BOOL onSetCursor(HWND hwnd, HWND hwndCursor, UINT hitTest, UINT triggerMessage) {
+    if (hwnd != hwndCursor || hitTest != HTCLIENT || ((Panel*)GetWindowLongPtr(hwnd, 0))->cursor) {
+      return (BOOL)DefWindowProc(hwnd, WM_SETCURSOR, (WPARAM)hwndCursor, hitTest | (triggerMessage << 16));
+    }
+    else {
+      SetCursor(NULL);
+    }
+    return TRUE;
   }
 
   LRESULT CALLBACK wndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -288,6 +304,7 @@ namespace easywin::impl {
       HANDLE_MSG(hwnd, WM_HSCROLL, onHScroll);
       HANDLE_MSG(hwnd, WM_VSCROLL, onVScroll);
       HANDLE_MSG(hwnd, WM_TIMER, onTimer);
+      HANDLE_MSG(hwnd, WM_SETCURSOR, onSetCursor);
     case WM_ERASEBKGND:
       return 1;
     }
@@ -359,8 +376,8 @@ namespace easywin::impl {
 
   Rect getClientRect(HWND hwnd) {
     RECT client;
-    GetClientRect(hwnd, &client);
-    //MapWindowPoints(HWND_DESKTOP, hwnd, (LPPOINT)&client, 2);
+    GetWindowRect(hwnd, &client);
+    MapWindowPoints(HWND_DESKTOP, GetParent(hwnd), (LPPOINT)&client, 2);
     return { client.left, client.top, client.right, client.bottom };
   }
 
@@ -468,6 +485,39 @@ namespace easywin::impl {
     }
   }
 
+  static std::map<UINT, Timer> hrTimers;
+
+  void CALLBACK onHrTimer(UINT uTimerId, UINT uMsg, DWORD_PTR dwUser, DWORD_PTR dw1, DWORD_PTR dw2) {
+    Timer& timer = hrTimers[uTimerId];
+    Panel* panel = (Panel*)GetWindowLongPtr(timer.hwnd, 0);
+    auto now = std::chrono::high_resolution_clock::now();
+    long elapsedMs = (long)std::chrono::duration_cast<std::chrono::milliseconds>(now - timer.timestamp).count();
+    timer.timestamp = now;
+    panel->onTimer(elapsedMs);
+  }
+
+  void startHrTimer(HWND hwnd, long elapseMs) {
+    static bool uninit = true;
+    static TIMECAPS tc;
+    static UINT wTimerRes;
+    if (uninit) {
+      timeGetDevCaps(&tc, sizeof(TIMECAPS));
+      wTimerRes = min(max(tc.wPeriodMin, 3), tc.wPeriodMax);
+      uninit = false;
+    }
+    timeBeginPeriod(wTimerRes);
+    UINT id = timeSetEvent(elapseMs, wTimerRes, onHrTimer, 0, TIME_PERIODIC);
+    hrTimers[id] = { hwnd, std::chrono::high_resolution_clock::now() };
+  }
+
+  void stopHrTimer(HWND hwnd) {
+    auto p = hrTimers.begin();
+    while (p != hrTimers.end() && p->second.hwnd != hwnd) ++p;
+    if (p != hrTimers.end()) {
+      timeKillEvent(p->first);
+      hrTimers.erase(p);
+    }
+  }
 }
 
 int main();

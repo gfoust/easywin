@@ -44,7 +44,7 @@ namespace easywin {
       Color fillColor
     ) = 0;
 
-    virtual void drawEllipse(
+    virtual void drawCircle(
       Point center,
       unsigned int radius,
       Color lineColor,

@@ -57,7 +57,7 @@ namespace easywin {
   concept has_extended_resize =
     std::derived_from<PanelT, Panel> &&
     requires(PanelT & panel) {
-      paintHandler(panel, 0, 0, std::declval<StateTs&>()...);
+      resizeHandler(panel, 0, 0, std::declval<StateTs&>()...);
     };
 
   template <typename... Args>
@@ -183,25 +183,25 @@ namespace easywin {
    */
   template <std::derived_from<Panel> PanelT, typename... StateTs>
   class StateComponent : public PanelT {
-    std::tuple<StateTs...> states;
+    std::tuple<StateTs*...> states;
 
   public:
-    StateComponent(StateTs... states)
-      : states{ std::forward<StateTs>(states)... } {
+    StateComponent(StateTs&... states)
+      : states{ &states... } {
     }
 
     void onCreate() override {
       if constexpr (has_extended_create<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            createHandler(*this, states...);
+          [&](StateTs*... states) {
+            createHandler(*this, *states...);
           }, states
         );
       }
       else if constexpr (has_basic_create<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            createHandler(states...);
+          [&](StateTs*... states) {
+            createHandler(*states...);
           }, states
         );
       }
@@ -212,15 +212,15 @@ namespace easywin {
       PanelT::onPaint(canvas);
       if constexpr (has_extended_paint<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            paintHandler(*this, canvas, states...);
+          [&](StateTs*... states) {
+            paintHandler(*this, canvas, *states...);
           }, states
         );
       }
       else if constexpr (has_basic_paint<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            paintHandler(canvas, states...);
+          [&](StateTs*... states) {
+            paintHandler(canvas, *states...);
           }, states
         );
       }
@@ -230,16 +230,16 @@ namespace easywin {
       PanelT::onResize(width, height);
       if constexpr (has_extended_resize<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            resizeHandler(*this, width, height, states...);
+          [&](StateTs*... states) {
+            resizeHandler(*this, width, height, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_resize<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            resizeHandler(width, height, states...);
+          [&](StateTs*... states) {
+            resizeHandler(width, height, *states...);
           }, states
         );
         this->requestRepaint();
@@ -249,16 +249,16 @@ namespace easywin {
     void onMouseMove(int x, int y) override {
       if constexpr (has_extended_mouse_move<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            mouseMoveHandler(*this, x, y, states...);
+          [&](StateTs*... states) {
+            mouseMoveHandler(*this, x, y, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_mouse_move<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            mouseMoveHandler(x, y, states...);
+          [&](StateTs*... states) {
+            mouseMoveHandler(x, y, *states...);
           }, states
         );
         this->requestRepaint();
@@ -268,16 +268,16 @@ namespace easywin {
     void onMouseButtonDown(int x, int y) override {
       if constexpr (has_extended_mouse_button_down<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            mouseButtonDownHandler(*this, x, y, states...);
+          [&](StateTs*... states) {
+            mouseButtonDownHandler(*this, x, y, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_mouse_button_down<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            mouseButtonDownHandler(x, y, states...);
+          [&](StateTs*... states) {
+            mouseButtonDownHandler(x, y, *states...);
           }, states
         );
         this->requestRepaint();
@@ -287,16 +287,16 @@ namespace easywin {
     void onMouseButtonUp(int x, int y) override {
       if constexpr (has_extended_mouse_button_up<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            mouseButtonUpHandler(*this, x, y, states...);
+          [&](StateTs*... states) {
+            mouseButtonUpHandler(*this, x, y, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_mouse_button_up<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            mouseButtonUpHandler(x, y, states...);
+          [&](StateTs*... states) {
+            mouseButtonUpHandler(x, y, *states...);
           }, states
         );
         this->requestRepaint();
@@ -306,16 +306,16 @@ namespace easywin {
     void onClick(int x, int y) override {
       if constexpr (has_extended_click<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            clickHandler(*this, x, y, states...);
+          [&](StateTs*... states) {
+            clickHandler(*this, x, y, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_click<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            clickHandler(x, y, states...);
+          [&](StateTs*... states) {
+            clickHandler(x, y, *states...);
           }, states
         );
         this->requestRepaint();
@@ -325,16 +325,16 @@ namespace easywin {
     void onDoubleClick(int x, int y) override {
       if constexpr (has_extended_double_click<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            doubleClickHandler(*this, x, y, states...);
+          [&](StateTs*... states) {
+            doubleClickHandler(*this, x, y, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_double_click<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            doubleClickHandler(x, y, states...);
+          [&](StateTs*... states) {
+            doubleClickHandler(x, y, *states...);
           }, states
         );
         this->requestRepaint();
@@ -344,16 +344,16 @@ namespace easywin {
     void onTimer(long elapsedMs) override {
       if constexpr (has_extended_timer<PanelT, StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            timerHandler(*this, elapsedMs, states...);
+          [&](StateTs*... states) {
+            timerHandler(*this, elapsedMs, *states...);
           }, states
         );
         this->requestRepaint();
       }
       else if constexpr (has_basic_timer<StateTs...>) {
         std::apply(
-          [&](StateTs&... states) {
-            timerHandler(elapsedMs, states...);
+          [&](StateTs*... states) {
+            timerHandler(elapsedMs, *states...);
           }, states
         );
         this->requestRepaint();
@@ -370,9 +370,9 @@ namespace easywin {
   extern MainWindow* mainWindow = nullptr;
 
   template <typename... StateTs>
-  void runWindow(const char* title, StateTs&&... states) {
+  void runWindow(const char* title, StateTs&... states) {
     if (mainWindow == nullptr) {
-      mainWindow = new StateComponent<MainWindow, StateTs...>(std::forward<StateTs>(states)...);
+      mainWindow = new StateComponent<MainWindow, StateTs...>(states...);
       mainWindow->create(title);
       mainWindow->run();
       delete mainWindow;
@@ -385,8 +385,9 @@ namespace easywin {
     runWindow(title.data(), std::forward<StateTs>(states)...);
   }
 
-  inline
-  void startWindowTimer(long elapseMs) {
-    mainWindow->startTimer(elapseMs);
+  template <typename... StateTs>
+  void addChild(Container& container, Point position, Size size, StateTs&... states) {
+    auto child = std::make_unique<StatePanel<StateTs...>>(states...);
+    container.addChild(std::move(child), position, size);
   }
 }

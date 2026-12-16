@@ -58,4 +58,6 @@ namespace easywin::impl {
   int runWindow(HWND hwnd);
   size_t startTimer(HWND hwnd, long elapseMs);
   void stopTimer(HWND hwnd);
+  void startHrTimer(HWND hwnd, long elapseMs);
+  void stopHrTimer(HWND hwnd);
 }

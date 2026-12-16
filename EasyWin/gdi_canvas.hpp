@@ -24,7 +24,7 @@ namespace easywin {
       Color fillColor
     ) override;
 
-    void drawEllipse(
+    void drawCircle(
       Point center,
       unsigned int radius,
       Color lineColor,

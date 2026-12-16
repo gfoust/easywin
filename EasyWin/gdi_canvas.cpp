@@ -25,7 +25,7 @@ namespace easywin {
     Rectangle(hdc, topLeft.x, topLeft.y, bottomRight.x, bottomRight.y);
   }
 
-  void GdiCanvas::drawEllipse(Point center, unsigned int radius,
+  void GdiCanvas::drawCircle(Point center, unsigned int radius,
     Color lineColor, Color fillColor) {
     if (hdc == 0) {
       throw std::logic_error("Only call drawEllipse from the Paint method");

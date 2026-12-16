@@ -16,11 +16,10 @@ namespace easywin {
     using Panel::Panel;
 
     template <typename ComponentT, typename... Args>
-      requires component_created_from<ComponentT, Args...>
-    ComponentT& addChild(Args&&... args) {
-      auto component = std::make_unique<ComponentT>();
+      requires std::derived_from<ComponentT, Panel>
+    ComponentT& addChild(std::unique_ptr<ComponentT> component, Args&&... args) {
       component->create(std::forward<Args>(args)..., _hwnd, (long long)_children.size() + 1);
-      return static_cast<ComponentT&>(addChild(std::move(component)));
+      return static_cast<ComponentT&>(processChild(std::move(component)));
     }
 
     void anchor(
@@ -30,6 +29,10 @@ namespace easywin {
       std::variant<NoAnchor, int> right,
       std::variant<NoAnchor, int> bottom
     );
+
+    size_t size() const {
+      return _children.size();
+    }
 
     Component& operator[](std::size_t i) {
       return *_children.at(i).child;
@@ -53,7 +56,7 @@ namespace easywin {
 
     std::vector<ChildRec> _children;
 
-    Component& addChild(std::unique_ptr<Component> child);
+    Component& processChild(std::unique_ptr<Component> child);
   };
 
 }

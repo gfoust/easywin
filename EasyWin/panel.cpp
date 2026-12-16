@@ -91,16 +91,14 @@ namespace easywin {
     long long id
   ) {
     Component::create(className, text, style, position, size, parent, id);
-    impl::setPanel(_hwnd, *this);
-    onCreate();
   }
 
-   void Panel::startTimer(long elapseMs) {
-    impl::startTimer(_hwnd, elapseMs);
+  void Panel::startTimer(long elapseMs) {
+    impl::startHrTimer(_hwnd, elapseMs);
   }
 
   void Panel::stopTimer() {
-    impl::stopTimer(_hwnd);
+    impl::stopHrTimer(_hwnd);
   }
 
 }
